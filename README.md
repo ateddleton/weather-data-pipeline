@@ -4,7 +4,7 @@ An automated ETL pipeline that pulls hourly weather data for five US cities from
 
 **Stack:** Python · PostgreSQL · SQL · SQLAlchemy · Windows Task Scheduler · Git
 
-> **Status:** Pipeline, scheduling, and SQL models are working. Dashboard is in progress (see [Dashboard](#dashboard)).
+> **Status:** Pipeline, scheduling, and SQL models are working. Dashboard is working.
 
 ---
 
@@ -143,19 +143,47 @@ ORDER BY observed_date DESC, city;
 
 ## Dashboard
 
-*In progress.* Planned questions the dashboard will answer:
+
+Built in Power BI Desktop, connected live to the `marts` and `staging` views in PostgreSQL. It answers three questions:
 
 - Which city has the most volatile temperatures?
 - How do rainfall totals compare across cities?
 - At what hour is each city typically windiest?
 
-<!-- Add a screenshot here once the dashboard is built:
-![Dashboard](docs/dashboard.png)
--->
+![Weather dashboard](docs/dashboard.png)
+
+*Data covers Dec 7 to Dec 15, 2026. The dashboard refreshes as the pipeline adds new days.*
 
 ## Findings
 
-*To be added once enough data has accumulated.*
+## Findings
+
+*Based on nine complete days (Dec 7 to Dec 15, 2026) for five cities. This is a short window, so these are observations from this period, not long-term climate patterns.*
+
+| City | Avg temp (°C) | Temp volatility | Total precipitation (mm) | Peak wind (km/h) |
+|---|---|---|---|---|
+| Houston | 12.5 | 3.60 | 18.6 | 26.9 |
+| New York | 9.2 | 3.84 | 43.7 | 40.8 |
+| Seattle | 7.5 | 2.17 | 43.5 | 40.2 |
+| Chicago | 1.8 | 1.77 | 10.3 | 33.5 |
+| Denver | 0.7 | 3.11 | 0.0 | 29.7 |
+
+- **Houston was the warmest city and Denver the coldest.** Houston averaged 12.5 °C and Denver 0.7 °C, a gap of 11.8 °C. The five-city average was 6.3 °C.
+- **New York and Houston had the most variable temperatures; Chicago the least.** Volatility here is the standard deviation of each city's daily average temperature, so a higher number means daily averages spread further around that city's own mean. New York scored 3.84 and Houston 3.60, against 1.77 for Chicago. Denver, the coldest city, was also fairly variable at 3.11, higher than Seattle at 2.17.
+- **Precipitation was concentrated in two cities.** New York (43.7 mm) and Seattle (43.5 mm) together received 87.2 mm, about 75% of the 116.1 mm total across all five cities. Houston recorded 18.6 mm and Chicago 10.3 mm. Denver recorded none.
+- **New York and Seattle also had the strongest winds.** Peak hourly wind reached 40.8 km/h in New York and 40.2 km/h in Seattle, compared with 26.9 km/h in Houston.
+- **Wind peaks clustered between 16:00 and 23:00 UTC.** In US time zones that is roughly mid-morning to early evening, depending on the city.
+
+### Caveats
+
+- **Small sample.** Nine days per city is enough to compare cities, not to claim seasonal trends.
+- **Model-based data.** Open-Meteo's values come from weather models rather than individual ground stations, so they can differ from a local station's readings.
+- **UTC timestamps.** Hours are in UTC. Converting each city to local time would make the wind-peak analysis easier to interpret.
+- **Complete days only.** Partial days are filtered out (`hours_reported = 24`) so they don't skew averages.
+
+### What I'd do next
+
+With a few more weeks of data, I'd add local-time conversion per city, compare day-over-day changes, and check whether the volatility ranking holds up over a longer period.
 
 ## Possible improvements
 
@@ -164,6 +192,7 @@ ORDER BY observed_date DESC, city;
 - Expand to more cities and variables, and backfill history from Open-Meteo's historical API
 - Convert the SQL views into dbt models with tests
 - Move scheduling to a tool such as Airflow or cron on an always-on host
+- Convert Celisus to Farenheit
 
 ## Author
 
